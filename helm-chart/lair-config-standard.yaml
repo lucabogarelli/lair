@@ -72,6 +72,7 @@ storage:
   redis: 5
   minio: 20
   comfyui: 15
+  open_terminal: 50 # Only used if Open Terminal is enabled
 
 # OpenWebUI SSO Configuration (disabled by default)
 openwebui:
@@ -81,6 +82,16 @@ openwebui:
 
 # Component Enablement
 components:
+
+  # Open Terminal: real shell for the AI inside OpenWebUI (multi-user).
+  # Each user gets a private home, but all users share one container: it
+  # separates workspaces and is NOT a security boundary. Enable it only when
+  # all users are trusted at the same level.
+  open_terminal:
+    enabled: false
+    memory_limit_gb: 8 # Shared by all terminal users
+    cpu_limit: 4
+    max_sessions: 64
 
   minio:
     enabled: true

@@ -1,0 +1,20 @@
+{{- if and .Values.openTerminal.enabled .Values.openTerminal.persistence.enabled (not .Values.openTerminal.persistence.existingClaim) }}
+{{- /* Home directories of ALL users (multi-user mode mounts the whole /home). */}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: open-terminal-homes
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: open-terminal
+  annotations:
+    # Keep user data if the component is disabled or the release is removed
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ .Values.openTerminal.persistence.storageClass | default (include "lair.storageClassName" .) }}
+  resources:
+    requests:
+      storage: {{ .Values.openTerminal.persistence.size }}
+{{- end }}

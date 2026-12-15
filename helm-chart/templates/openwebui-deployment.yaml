@@ -232,6 +232,18 @@ spec:
               value: "{{ .Values.openWebUI.models.filterList | default "" }}"
             - name: ENABLE_LITELLM_LOGGING
               value: "false"
+            {{- if and .Values.openTerminal.enabled .Values.openTerminal.connection.enabled }}
+            # Open Terminal connection (applied on first start only: OpenWebUI
+            # then keeps it in its database, editable in Admin > Integrations)
+            - name: OPEN_TERMINAL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "lair.openTerminal.secretName" . }}
+                  key: api-key
+            {{- $otConn := dict "id" "lair-open-terminal" "name" .Values.openTerminal.connection.name "enabled" true "url" (include "lair.openTerminal.url" .) "key" "$(OPEN_TERMINAL_API_KEY)" "auth_type" "bearer" "config" (dict "access_grants" .Values.openTerminal.connection.accessGrants) }}
+            - name: TERMINAL_SERVER_CONNECTIONS
+              value: {{ list $otConn | toJson | quote }}
+            {{- end }}
             # S3 Storage Configuration (MinIO Integration)
             {{- if .Values.minio.enabled }}
             # When MinIO is enabled, OpenWebUI uses S3-compatible storage instead of local filesystem

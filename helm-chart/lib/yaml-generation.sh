@@ -628,6 +628,9 @@ minio:
 EOF
   fi
 
+  # Open Terminal configuration (conditional)
+  generate_open_terminal_yaml_configuration
+
   # ComfyUI configuration (conditional)
   if [[ "$ENABLE_COMFYUI" == "y" || "$ENABLE_COMFYUI" == "Y" ]]; then
     cat <<-EOF >> $CONFIG_FILE
@@ -699,5 +702,35 @@ EOF
 EOF
     fi
 
+  fi
+}
+
+# Open Terminal values (multi-user shell for OpenWebUI)
+generate_open_terminal_yaml_configuration() {
+  if [[ "$ENABLE_OPEN_TERMINAL" == "y" || "$ENABLE_OPEN_TERMINAL" == "Y" ]]; then
+    cat <<EOF >> "$CONFIG_FILE"
+
+openTerminal:
+  enabled: true
+  maxSessions: ${OPEN_TERMINAL_MAX_SESSIONS:-64}
+  persistence:
+    enabled: true
+    size: ${OPEN_TERMINAL_STORAGE_SIZE:-50Gi}
+  resources:
+    requests:
+      cpu: ${CPU_OPEN_TERMINAL_REQ}m
+      memory: ${MEM_OPEN_TERMINAL_REQ}Mi
+      ephemeral-storage: 1Gi
+    limits:
+      cpu: ${CPU_OPEN_TERMINAL}m
+      memory: ${MEM_OPEN_TERMINAL}Mi
+      ephemeral-storage: 20Gi
+EOF
+  else
+    cat <<EOF >> "$CONFIG_FILE"
+
+openTerminal:
+  enabled: false
+EOF
   fi
 }

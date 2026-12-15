@@ -1,0 +1,57 @@
+{{- if and .Values.openTerminal.enabled .Values.openTerminal.networkPolicy.enabled }}
+{{- /*
+NOTE: NetworkPolicies are enforced by Calico (default on MicroK8s) but NOT by
+Flannel (used on Jetson). Without enforcement these objects have no effect.
+*/}}
+# Ingress: only OpenWebUI may reach Open Terminal (it proxies every request)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: open-terminal-ingress
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: open-terminal
+spec:
+  podSelector:
+    matchLabels:
+      app: open-terminal
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: openwebui
+      ports:
+        - port: {{ .Values.openTerminal.port }}
+{{- if .Values.openTerminal.networkPolicy.blockPrivateEgress }}
+---
+# Egress: DNS + Internet, but no private networks. Users' shells cannot reach
+# PostgreSQL, Redis, MinIO, Ollama, the LAN or cloud metadata endpoints.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: open-terminal-egress
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: open-terminal
+spec:
+  podSelector:
+    matchLabels:
+      app: open-terminal
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- toYaml .Values.openTerminal.networkPolicy.privateCidrs | nindent 14 }}
+{{- end }}
+{{- end }}

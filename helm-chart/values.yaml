@@ -361,6 +361,75 @@ minio:
       memory: "512Mi"
       cpu: "250m"
 
+openTerminal:
+  # Open Terminal: gives the AI (and users) a real shell, file browser and code
+  # execution inside OpenWebUI. Runs in built-in multi-user mode: one Linux
+  # account and home per OpenWebUI user, inside ONE shared container.
+  # This separates workspaces but is NOT a security boundary between users:
+  # enable it only when all users are trusted at the same level.
+  enabled: false
+  image:
+    repository: ghcr.io/open-webui/open-terminal
+    # Pin a released version (the "latest" image moves; validated on DGX Spark).
+    # Multi-user mode requires the full image (not slim/alpine/openshift).
+    tag: "0.19.1"
+  imagePullPolicy: IfNotPresent
+  port: 8000
+  multiUser: true
+  maxSessions: 64 # Concurrent terminal sessions, shared by all users
+  userPrefix: "" # Optional prefix for the Linux accounts created per user
+  # Allowed CORS origins (comma-separated). Empty = derived from the OpenWebUI
+  # ingress hosts, or from openWebUI.baseUrl.
+  corsAllowedOrigins: ""
+  # API key shared with OpenWebUI. Empty = generated once and kept in Secret
+  # "open-terminal-key". Set existingSecret to use your own Secret (key: api-key).
+  apiKey: ""
+  existingSecret: ""
+  # Pre-configure the connection in OpenWebUI (Admin > Integrations > Open Terminal).
+  # NOTE: OpenWebUI persists this setting in its database, so it is applied on
+  # the FIRST start only. On existing installations add the connection in the UI.
+  connection:
+    enabled: true
+    name: "Open Terminal"
+    # Who can use the terminal. Default: every user.
+    accessGrants:
+      - principal_type: user
+        principal_id: "*"
+        permission: read
+  persistence:
+    enabled: true
+    size: 50Gi # Home directories of ALL users
+    storageClass: "" # Empty = the Lair StorageClass
+    existingClaim: "" # Use an existing PVC (e.g. migrating a manual install)
+  # Under memory pressure the terminal is evicted before other Lair workloads
+  # (which have priority 0). Keep the value negative.
+  priorityClass:
+    enabled: true
+    value: -100
+  networkPolicy:
+    enabled: true # Ingress only from OpenWebUI
+    # Block egress to private networks (DB, Redis, MinIO, Ollama, LAN, cloud
+    # metadata). Internet and cluster DNS stay reachable.
+    blockPrivateEgress: true
+    privateCidrs:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 169.254.0.0/16
+  progressDeadlineSeconds: 1800 # The full image is ~4 GB
+  extraEnv: []
+  # Shared by ALL users. On unified-memory hosts (DGX Spark) this memory is
+  # taken from the models: keep the limit explicit.
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+      ephemeral-storage: 1Gi
+    limits:
+      cpu: 4000m
+      memory: 8Gi
+      ephemeral-storage: 20Gi
+
 velero:
   enabled: false
   namespace: velero

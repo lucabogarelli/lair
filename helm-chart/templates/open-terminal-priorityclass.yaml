@@ -1,0 +1,17 @@
+{{- if and .Values.openTerminal.enabled .Values.openTerminal.priorityClass.enabled }}
+{{- /*
+Low priority: under memory pressure the terminal is evicted before
+inference workloads (important on unified-memory hosts like DGX Spark).
+Cluster-scoped, so the name is prefixed with the namespace.
+*/}}
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: {{ .Values.namespace }}-open-terminal-low
+  labels:
+    app.kubernetes.io/managed-by: {{ .Release.Service | quote }}
+value: {{ .Values.openTerminal.priorityClass.value }}
+globalDefault: false
+preemptionPolicy: Never
+description: "Lair: Open Terminal is evicted before inference workloads"
+{{- end }}

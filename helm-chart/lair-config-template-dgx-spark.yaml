@@ -59,6 +59,7 @@ storage:
   redis: 10
   minio: 50
   comfyui: 100
+  open_terminal: 50 # Home folders of all Open Terminal users
 
 components:
   minio:
@@ -75,6 +76,13 @@ components:
     models_download: ""
   ollama:
     image: ""
+  # Open Terminal: real shell for the AI inside OpenWebUI (multi-user).
+  # Workspaces are separated, but it is NOT a security boundary between users.
+  open_terminal:
+    enabled: true
+    memory_limit_gb: 16 # Unified memory: taken from the models, keep it bounded
+    cpu_limit: 8
+    max_sessions: 64
 
 n8n:
   encryption_key: "CHANGE_ME_N8N_ENCRYPTION_KEY"

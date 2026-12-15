@@ -1,0 +1,18 @@
+{{- if .Values.openTerminal.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "lair.openTerminal.serviceName" . }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: open-terminal
+spec:
+  # Internal only: OpenWebUI proxies every request, never expose it via Ingress
+  type: ClusterIP
+  selector:
+    app: open-terminal
+  ports:
+    - name: http
+      port: {{ .Values.openTerminal.port }}
+      targetPort: {{ .Values.openTerminal.port }}
+{{- end }}

@@ -350,6 +350,7 @@ load_configuration_from_file() {
   REDIS_STORAGE_GB=$(read_yaml_value "$config_file" ".storage.redis" "5")
   MINIO_STORAGE_GB=$(read_yaml_value "$config_file" ".storage.minio" "20")
   COMFYUI_STORAGE_GB=$(read_yaml_value "$config_file" ".storage.comfyui" "15")
+  OPEN_TERMINAL_STORAGE_GB=$(read_yaml_value "$config_file" ".storage.open_terminal" "50")
   
   # Convert to Gi format
   OPENWEBUI_STORAGE_SIZE="${OPENWEBUI_STORAGE_GB}Gi"
@@ -359,6 +360,7 @@ load_configuration_from_file() {
   REDIS_STORAGE_SIZE="${REDIS_STORAGE_GB}Gi"
   MINIO_STORAGE_SIZE="${MINIO_STORAGE_GB}Gi"
   COMFYUI_STORAGE_SIZE="${COMFYUI_STORAGE_GB}Gi"
+  OPEN_TERMINAL_STORAGE_SIZE="${OPEN_TERMINAL_STORAGE_GB}Gi"
   
   # Load component configuration
   ENABLE_MINIO=$(read_yaml_value "$config_file" ".components.minio.enabled" "true")
@@ -371,6 +373,15 @@ load_configuration_from_file() {
   COMFYUI_MODELS_DOWNLOAD=$(read_yaml_value "$config_file" ".components.comfyui.models_download" "")
   COMFYUI_AUTH_USER=$(read_yaml_value "$config_file" ".components.comfyui.auth_user" "admin")
   COMFYUI_AUTH_HASH=$(read_yaml_value "$config_file" ".components.comfyui.auth_hash" "")
+
+  # Open Terminal (optional, disabled unless the config enables it)
+  ENABLE_OPEN_TERMINAL=$(read_yaml_value "$config_file" ".components.open_terminal.enabled" "false")
+  OPEN_TERMINAL_MAX_SESSIONS=$(read_yaml_value "$config_file" ".components.open_terminal.max_sessions" "64")
+  local ot_mem_gb ot_cpu
+  ot_mem_gb=$(read_yaml_value "$config_file" ".components.open_terminal.memory_limit_gb" "")
+  ot_cpu=$(read_yaml_value "$config_file" ".components.open_terminal.cpu_limit" "")
+  if [[ "$ot_mem_gb" =~ ^[0-9]+$ ]]; then MEM_OPEN_TERMINAL_OVERRIDE=$((ot_mem_gb * 1024)); fi
+  if [[ "$ot_cpu" =~ ^[0-9]+$ ]]; then CPU_OPEN_TERMINAL_OVERRIDE=$((ot_cpu * 1000)); fi
 
   # Keep generated configurations on the DGX path even when platform metadata
   # was not present in an older configuration file.
@@ -502,6 +513,12 @@ load_configuration_from_file() {
     ENABLE_COMFYUI="y"
   else
     ENABLE_COMFYUI="n"
+  fi
+
+  if [ "$ENABLE_OPEN_TERMINAL" = "true" ] || [ "$ENABLE_OPEN_TERMINAL" = "True" ]; then
+    ENABLE_OPEN_TERMINAL="y"
+  else
+    ENABLE_OPEN_TERMINAL="n"
   fi
   
   echo -e "${GREEN}✅ Configuration loaded successfully from $config_file${NC}"

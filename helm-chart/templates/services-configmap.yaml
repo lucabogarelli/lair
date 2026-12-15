@@ -49,6 +49,12 @@ data:
   # Tika
   TIKA_HOST: "{{ .Values.namespace }}-tika.{{ .Values.namespace }}.svc.cluster.local"
   TIKA_URL: "http://{{ .Values.namespace }}-tika.{{ .Values.namespace }}.svc.cluster.local"
+
+  {{- if .Values.openTerminal.enabled }}
+  # Open Terminal
+  OPEN_TERMINAL_HOST: "{{ include "lair.openTerminal.serviceName" . }}.{{ .Values.namespace }}.svc.cluster.local"
+  OPEN_TERMINAL_URL: "{{ include "lair.openTerminal.url" . }}"
+  {{- end }}
   
   # Servizi esterni
   {{- if .Values.ingress.hosts }}

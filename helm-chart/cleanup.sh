@@ -453,14 +453,14 @@ verify_cleanup() {
   fi
   
   # Check PVCs
-  REMAINING_PVCS=$($KUBECTL_CMD get pvc -A --no-headers 2>/dev/null | grep -E "(lair|comfyui|ollama|minio|n8n|postgres|redis)" | wc -l)
+  REMAINING_PVCS=$($KUBECTL_CMD get pvc -A --no-headers 2>/dev/null | grep -E "(lair|comfyui|ollama|minio|n8n|postgres|redis|open-terminal)" | wc -l)
   if [ "$REMAINING_PVCS" -gt 0 ]; then
     echo -e "${YELLOW}⚠ Found $REMAINING_PVCS remaining PVCs related to Lair${NC}"
     return 1
   fi
   
   # Check PVs
-  REMAINING_PVS=$($KUBECTL_CMD get pv --no-headers 2>/dev/null | grep -E "(lair|comfyui|ollama|minio|n8n|postgres|redis)" | wc -l)
+  REMAINING_PVS=$($KUBECTL_CMD get pv --no-headers 2>/dev/null | grep -E "(lair|comfyui|ollama|minio|n8n|postgres|redis|open-terminal)" | wc -l)
   if [ "$REMAINING_PVS" -gt 0 ]; then
     echo -e "${YELLOW}⚠ Found $REMAINING_PVS remaining PVs related to Lair${NC}"
     return 1
@@ -468,7 +468,7 @@ verify_cleanup() {
   
   # Check Longhorn volumes
   if $KUBECTL_CMD get namespace longhorn-system &>/dev/null; then
-    REMAINING_VOLUMES=$($KUBECTL_CMD get volumes.longhorn.io -n longhorn-system --no-headers 2>/dev/null | grep -E "(lair|comfyui|ollama|minio|n8n|postgres|redis)" | wc -l)
+    REMAINING_VOLUMES=$($KUBECTL_CMD get volumes.longhorn.io -n longhorn-system --no-headers 2>/dev/null | grep -E "(lair|comfyui|ollama|minio|n8n|postgres|redis|open-terminal)" | wc -l)
     if [ "$REMAINING_VOLUMES" -gt 0 ]; then
       echo -e "${YELLOW}⚠ Found $REMAINING_VOLUMES remaining Longhorn volumes related to Lair${NC}"
       return 1
@@ -896,7 +896,7 @@ if [[ "$CLEAN_LOCAL" == "y" || "$CLEAN_LOCAL" == "Y" ]]; then
     OTHER_APPS_COUNT=0
     if $KUBECTL_CMD get namespace longhorn-system &>/dev/null; then
       # Count non-Lair volumes in Longhorn
-      OTHER_APPS_COUNT=$($KUBECTL_CMD get volumes.longhorn.io -n longhorn-system --no-headers 2>/dev/null | grep -v -E "(lair|comfyui|ollama|minio|n8n|postgres|redis)" | wc -l || echo "0")
+      OTHER_APPS_COUNT=$($KUBECTL_CMD get volumes.longhorn.io -n longhorn-system --no-headers 2>/dev/null | grep -v -E "(lair|comfyui|ollama|minio|n8n|postgres|redis|open-terminal)" | wc -l || echo "0")
     fi
     
     # Look for Lair-specific directories in Longhorn

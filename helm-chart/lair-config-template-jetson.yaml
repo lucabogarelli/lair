@@ -77,6 +77,11 @@ openwebui:
 
 # Component Enablement
 components:
+  # Open Terminal: NOT recommended on Jetson. Flannel does not enforce
+  # NetworkPolicies (users' shells could reach the databases) and the
+  # multi-user image is ~4 GB.
+  open_terminal:
+    enabled: false
   ollama:
     # Use Jetson-optimized Ollama image with compatible GLIBC
     # image: "dustynv/ollama:r36.3.0" # funzionante ma non supporta gemma3

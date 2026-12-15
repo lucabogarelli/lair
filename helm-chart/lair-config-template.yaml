@@ -245,6 +245,7 @@ storage:
   redis: 5 # Cache, session data, temporary storage
   minio: 20 # Object storage (only used if MinIO enabled)
   comfyui: 15 # ComfyUI models and generated images
+  open_terminal: 50 # Open Terminal home folders (only used if enabled)
 
 # ============================================================================
 # OPENWEBUI SSO CONFIGURATION
@@ -355,6 +356,16 @@ openwebui:
       # ============================================================================
 
 components:
+  # Open Terminal: real shell for the AI inside OpenWebUI (multi-user).
+  # Each user gets a private home, but all users share one container: it
+  # separates workspaces and is NOT a security boundary. Enable it only when
+  # all users are trusted at the same level.
+  open_terminal:
+    enabled: false
+    memory_limit_gb: 8 # Shared by all terminal users
+    cpu_limit: 4
+    max_sessions: 64
+
   # MinIO - S3-compatible object storage
   minio:
     enabled: true # Recommended for file storage and backups

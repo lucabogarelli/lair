@@ -255,6 +255,7 @@ configure_all_components() {
   source "${lib_dir}/components/n8n.sh"
   source "${lib_dir}/components/comfyui.sh"
   source "${lib_dir}/components/minio.sh"
+  source "${lib_dir}/components/openterminal.sh"
   source "${lib_dir}/components/postgresql.sh"
   source "${lib_dir}/components/redis.sh"
   source "${lib_dir}/components/velero.sh"
@@ -264,6 +265,7 @@ configure_all_components() {
   configure_n8n
   configure_comfyui
   configure_minio
+  configure_openterminal
   configure_postgresql
   configure_redis
   configure_velero
@@ -288,6 +290,7 @@ configure_all_components_non_interactive() {
   source "${lib_dir}/components/n8n.sh"
   source "${lib_dir}/components/comfyui.sh"
   source "${lib_dir}/components/minio.sh"
+  source "${lib_dir}/components/openterminal.sh"
   source "${lib_dir}/components/postgresql.sh"
   source "${lib_dir}/components/redis.sh"
   source "${lib_dir}/components/velero.sh"
@@ -297,6 +300,7 @@ configure_all_components_non_interactive() {
   configure_n8n_non_interactive
   configure_comfyui_non_interactive
   configure_minio_non_interactive
+  configure_openterminal_non_interactive
   configure_postgresql_non_interactive
   configure_redis_non_interactive
   configure_velero_non_interactive
@@ -321,6 +325,9 @@ show_resource_summary() {
   echo "   • Tika: ${CPU_TIKA_REQ}m/${CPU_TIKA}m CPU, ${MEM_TIKA_REQ}Mi/${MEM_TIKA}Mi RAM (request/limit)"
   if [[ "$MINIO_ENABLED" == true ]]; then
     echo "   • MinIO: ${CPU_MINIO_REQ}m/${CPU_MINIO}m CPU, ${MEM_MINIO_REQ}Mi/${MEM_MINIO}Mi RAM (request/limit)"
+  fi
+  if [[ "$OPEN_TERMINAL_ENABLED" == true ]]; then
+    echo "   • Open Terminal: ${CPU_OPEN_TERMINAL_REQ}m/${CPU_OPEN_TERMINAL}m CPU, ${MEM_OPEN_TERMINAL_REQ}Mi/${MEM_OPEN_TERMINAL}Mi RAM (request/limit)"
   fi
   if [[ "$COMFYUI_ENABLED" == true ]]; then
     echo "   • ComfyUI: ${CPU_COMFYUI_REQ}m/${CPU_COMFYUI}m CPU, ${MEM_COMFYUI_REQ}Mi/${MEM_COMFYUI}Mi RAM (request/limit)"

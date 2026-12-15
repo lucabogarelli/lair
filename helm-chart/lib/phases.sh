@@ -388,6 +388,9 @@ execute_configuration_generation_phase() {
   if [ -z "$MINIO_STORAGE_GB" ] && [ -n "$MINIO_STORAGE_SIZE" ]; then
     MINIO_STORAGE_GB=$(echo "$MINIO_STORAGE_SIZE" | sed 's/Gi//')
   fi
+  if [ -z "$OPEN_TERMINAL_STORAGE_GB" ] && [ -n "$OPEN_TERMINAL_STORAGE_SIZE" ]; then
+    OPEN_TERMINAL_STORAGE_GB=${OPEN_TERMINAL_STORAGE_SIZE%Gi}
+  fi
   if [ -z "$COMFYUI_STORAGE_GB" ] && [ -n "$COMFYUI_STORAGE_SIZE" ]; then
     COMFYUI_STORAGE_GB=$(echo "$COMFYUI_STORAGE_SIZE" | sed 's/Gi//')
   fi
@@ -406,6 +409,13 @@ execute_configuration_generation_phase() {
     MINIO_STORAGE_GB=0
   fi
   
+  # Only set Open Terminal storage if it's enabled
+  if [[ "$OPEN_TERMINAL_ENABLED" == true && "$ENABLE_OPEN_TERMINAL" == "y" ]]; then
+    OPEN_TERMINAL_STORAGE_GB=${OPEN_TERMINAL_STORAGE_GB:-50}
+  else
+    OPEN_TERMINAL_STORAGE_GB=0
+  fi
+
   # Only set ComfyUI storage if it's enabled
   if [[ "$COMFYUI_ENABLED" == true && "$ENABLE_COMFYUI" == "y" ]]; then
     COMFYUI_STORAGE_GB=${COMFYUI_STORAGE_GB:-15}
@@ -436,6 +446,10 @@ execute_configuration_generation_phase() {
   # Only show MinIO if it's enabled
   if [[ "$MINIO_ENABLED" == true && "$ENABLE_MINIO" == "y" ]]; then
     printf "%-20s %-12s %-12s %-12s %-12s %-12s\n" "MinIO" "$(echo "scale=1; $CPU_MINIO_REQ/1000" | bc)" "$(echo "scale=1; $CPU_MINIO/1000" | bc)" "$(echo "scale=1; $MEM_MINIO_REQ/1024" | bc)G" "$(echo "scale=1; $MEM_MINIO/1024" | bc)G" "${MINIO_STORAGE_GB}G"
+  fi
+  # Only show Open Terminal if it's enabled
+  if [[ "$OPEN_TERMINAL_ENABLED" == true && "$ENABLE_OPEN_TERMINAL" == "y" ]]; then
+    printf "%-20s %-12s %-12s %-12s %-12s %-12s\n" "Open Terminal" "$(echo "scale=1; $CPU_OPEN_TERMINAL_REQ/1000" | bc)" "$(echo "scale=1; $CPU_OPEN_TERMINAL/1000" | bc)" "$(echo "scale=1; $MEM_OPEN_TERMINAL_REQ/1024" | bc)G" "$(echo "scale=1; $MEM_OPEN_TERMINAL/1024" | bc)G" "${OPEN_TERMINAL_STORAGE_GB}G"
   fi
   # Only show ComfyUI if it's enabled
   if [[ "$COMFYUI_ENABLED" == true && "$ENABLE_COMFYUI" == "y" ]]; then
@@ -531,6 +545,9 @@ execute_configuration_generation_phase() {
   
   # Always show Tika (internal only)
   echo "      • Tika API: lair-tika.lair.svc.cluster.local:9998"
+  if [[ "$OPEN_TERMINAL_ENABLED" == true && "$ENABLE_OPEN_TERMINAL" == "y" ]]; then
+    echo "      • Open Terminal: lair-open-terminal.lair.svc.cluster.local:8000 (via OpenWebUI only)"
+  fi
   
   echo ""
   

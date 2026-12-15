@@ -41,3 +41,9 @@ jobs:
 
       - name: Helm template validation
         run: helm template lair ./helm-chart -f ./helm-chart/values.yaml >/dev/null
+
+      - name: Helm lint (Open Terminal enabled)
+        run: helm lint ./helm-chart --set openTerminal.enabled=true
+
+      - name: Helm template validation (Open Terminal enabled)
+        run: helm template lair ./helm-chart -f ./helm-chart/values.yaml --set openTerminal.enabled=true >/dev/null

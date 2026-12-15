@@ -25,6 +25,7 @@ Each `component.sh` file contains:
 | **N8N** | `n8n.sh` | Workflow automation platform (always enabled) |
 | **ComfyUI** | `comfyui.sh` | AI image generation interface (optional) |
 | **MinIO** | `minio.sh` | S3-compatible object storage (optional) |
+| **Open Terminal** | `openterminal.sh` | Shell and code execution for OpenWebUI, multi-user (optional, default on DGX Spark) |
 | **PostgreSQL** | `postgresql.sh` | Primary database (always enabled) |
 | **Redis** | `redis.sh` | Cache and message broker (always enabled) |
 

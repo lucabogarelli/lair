@@ -82,6 +82,7 @@ Detailed documentation for each system component.
   - [Ollama](components/applications/ollama.md) - LLM Serving Platform
   - [ComfyUI](components/applications/comfyui.md) - AI Image Generation
   - [MinIO](components/applications/minio.md) - Object Storage
+  - [Open Terminal](components/applications/open-terminal.md) - Shell & Code Execution (optional)
   - [Tika](components/services-overview.md) - Document Processing
   - [PostgreSQL](components/services-overview.md) - Database
   - [Redis](components/services-overview.md) - Cache & Queue

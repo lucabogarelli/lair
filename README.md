@@ -138,6 +138,7 @@ Lair consists of three main components that work together to provide a complete 
 | **Ollama** | Local LLM serving platform | Internal API |
 | **Tika** | Document processing and text extraction | Internal API |
 | **ComfyUI** | AI image generation interface | `images.hostname.local` |
+| **Open Terminal** | Optional: shell, code execution and file browser for the AI in OpenWebUI (multi-user) | Via OpenWebUI only |
 | **MinIO** | S3-compatible object storage | `storage.hostname.local` |
 | **PostgreSQL** | Database backend for OpenWebUI and N8N | Internal API |
 | **Redis** | Cache/queue backend for OpenWebUI and N8N | Internal API |
@@ -289,6 +290,7 @@ For deployments at the network edge, LAiR runs on all NVIDIA Jetson devices with
 | N8N | ✅ | ✅ |
 | Ollama | ✅ | ✅ *(up to 200B params)* |
 | ComfyUI | ✅ | ✅ |
+| Open Terminal | ❌ *(not recommended)* | ✅ *(enabled by default)* |
 | PostgreSQL | ✅ | ✅ |
 | Kubernetes (MicroK8s) | ✅ | ✅ |
 | Multi-node clustering | ❌ | ✅ *(via ConnectX)* |
@@ -426,6 +428,7 @@ helm upgrade lair . -n lair -f values.yaml -f values-yourname.yaml
 
 ### Components & Configuration
 - [Services Overview](docs/components/services-overview.md)
+- [Open Terminal](docs/components/applications/open-terminal.md)
 - [Network & Access](docs/configuration/network-access.md)
 - [Storage & Backup](docs/configuration/storage-resources.md)
 - [Security & Certificates](docs/configuration/security-certificates.md)

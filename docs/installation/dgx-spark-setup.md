@@ -45,3 +45,31 @@ the single-GPU DGX Spark configuration.
 
 The `ubuntu24_cuda13.2-dgx-20260605` image remains an optional upgrade path;
 it requires driver `595.45` or newer and should be validated separately.
+
+## Open Terminal
+
+The DGX Spark template enables [Open Terminal](../components/applications/open-terminal.md),
+which gives the AI in OpenWebUI a shell, code execution and a file browser.
+It runs in multi-user mode: one private home per OpenWebUI user, inside one
+shared container. Enable it only when all users are trusted at the same level.
+
+The template uses the values validated on DGX Spark:
+
+```yaml
+storage:
+  open_terminal: 50
+
+components:
+  open_terminal:
+    enabled: true
+    memory_limit_gb: 16
+    cpu_limit: 8
+    max_sessions: 64
+```
+
+DGX Spark memory is unified: RAM used by the terminal is taken from the models.
+Size `memory_limit_gb` according to the model you serve. The terminal has a low
+priority, so under memory pressure it is evicted before Ollama.
+
+To disable it, set `components.open_terminal.enabled: false` before running the
+setup.

@@ -286,6 +286,34 @@ minio:
 
 ---
 
+### 💻 **Open Terminal** - Shell & Code Execution (optional)
+> **A real computer for the AI inside OpenWebUI**
+
+**Purpose**: Let the AI run commands and code, and work with files
+- **🧑‍💻 Code Execution**: Python, Node.js, shell commands
+- **📁 File Browser & Terminal Pane**: directly in OpenWebUI
+- **👥 Multi-User**: one Linux account and private home per OpenWebUI user, in one shared container
+- **🛡️ Isolated Network**: reachable only from OpenWebUI, no access to internal services
+
+> **⚠️** Multi-user mode separates workspaces but is **not a security boundary** between users: enable it only when all users are trusted at the same level.
+
+**Default Access**:
+- **Internal only (via OpenWebUI)**: `lair-open-terminal.lair.svc.cluster.local:8000`
+
+**Configuration**:
+```yaml
+openTerminal:
+  enabled: false   # true by default in the DGX Spark template
+  image:
+    tag: "0.19.1"
+  persistence:
+    size: 50Gi     # home folders of all users
+```
+
+📖 Full guide: [Open Terminal](applications/open-terminal.md)
+
+---
+
 ## 💾 Data Layer Services
 
 ### 🗄️ **PostgreSQL** - Primary Database
@@ -462,6 +490,7 @@ Content-Type: application/pdf
 | **Redis** | 3% | 3% | Low (cache) | None |
 | **MinIO** | 7% | 7% | High (objects) | None |
 | **Tika** | 2% | 2% | None | None |
+| **Open Terminal** *(optional)* | Fixed | Fixed | Medium (user homes) | None |
 
 ### 🎯 **Performance Optimization**
 

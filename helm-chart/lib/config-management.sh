@@ -350,7 +350,8 @@ load_configuration_from_file() {
   REDIS_STORAGE_GB=$(read_yaml_value "$config_file" ".storage.redis" "5")
   MINIO_STORAGE_GB=$(read_yaml_value "$config_file" ".storage.minio" "20")
   COMFYUI_STORAGE_GB=$(read_yaml_value "$config_file" ".storage.comfyui" "15")
-  OPEN_TERMINAL_STORAGE_GB=$(read_yaml_value "$config_file" ".storage.open_terminal" "50")
+  # Empty = sized on the detected machine (components/openterminal.sh)
+  OPEN_TERMINAL_STORAGE_GB=$(read_yaml_value "$config_file" ".storage.open_terminal" "")
   
   # Convert to Gi format
   OPENWEBUI_STORAGE_SIZE="${OPENWEBUI_STORAGE_GB}Gi"
@@ -360,7 +361,8 @@ load_configuration_from_file() {
   REDIS_STORAGE_SIZE="${REDIS_STORAGE_GB}Gi"
   MINIO_STORAGE_SIZE="${MINIO_STORAGE_GB}Gi"
   COMFYUI_STORAGE_SIZE="${COMFYUI_STORAGE_GB}Gi"
-  OPEN_TERMINAL_STORAGE_SIZE="${OPEN_TERMINAL_STORAGE_GB}Gi"
+  OPEN_TERMINAL_STORAGE_SIZE=""
+  [ -n "$OPEN_TERMINAL_STORAGE_GB" ] && OPEN_TERMINAL_STORAGE_SIZE="${OPEN_TERMINAL_STORAGE_GB}Gi"
   
   # Load component configuration
   ENABLE_MINIO=$(read_yaml_value "$config_file" ".components.minio.enabled" "true")
@@ -376,7 +378,14 @@ load_configuration_from_file() {
 
   # Open Terminal (optional, disabled unless the config enables it)
   ENABLE_OPEN_TERMINAL=$(read_yaml_value "$config_file" ".components.open_terminal.enabled" "false")
-  OPEN_TERMINAL_MAX_SESSIONS=$(read_yaml_value "$config_file" ".components.open_terminal.max_sessions" "64")
+  # Empty = sized on the RAM limit (components/openterminal.sh)
+  OPEN_TERMINAL_MAX_SESSIONS=$(read_yaml_value "$config_file" ".components.open_terminal.max_sessions" "")
+  OPEN_TERMINAL_BLOCK_PUBLIC_IP=$(read_yaml_value "$config_file" ".components.open_terminal.block_public_ip" "true")
+  if [ "$OPEN_TERMINAL_BLOCK_PUBLIC_IP" = "false" ] || [ "$OPEN_TERMINAL_BLOCK_PUBLIC_IP" = "False" ]; then
+    OPEN_TERMINAL_BLOCK_PUBLIC_IP="false"
+  else
+    OPEN_TERMINAL_BLOCK_PUBLIC_IP="true"
+  fi
   local ot_mem_gb ot_cpu
   ot_mem_gb=$(read_yaml_value "$config_file" ".components.open_terminal.memory_limit_gb" "")
   ot_cpu=$(read_yaml_value "$config_file" ".components.open_terminal.cpu_limit" "")

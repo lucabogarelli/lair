@@ -1,5 +1,19 @@
 {{- if and .Values.openTerminal.enabled .Values.openTerminal.persistence.enabled (not .Values.openTerminal.persistence.existingClaim) }}
 {{- /* Home directories of ALL users (multi-user mode mounts the whole /home). */}}
+{{- /*
+A PVC cannot shrink. setup.sh sizes the volume on the free disk, which can be
+lower at a later run: keep the current size when it is larger.
+*/}}
+{{- $size := .Values.openTerminal.persistence.size }}
+{{- $existingPvc := lookup "v1" "PersistentVolumeClaim" .Values.namespace "open-terminal-homes" }}
+{{- if and $existingPvc $existingPvc.spec }}
+{{- $current := $existingPvc.spec.resources.requests.storage | toString }}
+{{- if and (hasSuffix "Gi" $current) (hasSuffix "Gi" (toString $size)) }}
+{{- if lt (atoi (trimSuffix "Gi" (toString $size))) (atoi (trimSuffix "Gi" $current)) }}
+{{- $size = $current }}
+{{- end }}
+{{- end }}
+{{- end }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -16,5 +30,5 @@ spec:
   storageClassName: {{ .Values.openTerminal.persistence.storageClass | default (include "lair.storageClassName" .) }}
   resources:
     requests:
-      storage: {{ .Values.openTerminal.persistence.size }}
+      storage: {{ $size }}
 {{- end }}

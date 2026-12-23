@@ -187,6 +187,12 @@ Enable MinIO for S3-compatible storage? (y/n) [default: y]:
 Enable ComfyUI for AI image generation? (y/n) [default: y]:
 ✅ ComfyUI enabled - GPU acceleration available
 
+💻 Open Terminal (optional)
+Enable Open Terminal? (y/n) [default: n, DGX Spark: y]:
+Open Terminal home directories storage in GB [default: sized on the machine]:
+Memory limit shared by all terminal users, in GB [default: sized on the machine]:
+✅ Open Terminal enabled - shell and code execution for the AI in OpenWebUI
+
 🔐 OpenWebUI SSO Integration
 Enable Single Sign-On for OpenWebUI? (y/n) [default: n]:
 ❌ SSO disabled - using built-in authentication

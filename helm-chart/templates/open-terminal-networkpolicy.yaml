@@ -24,9 +24,18 @@ spec:
       ports:
         - port: {{ .Values.openTerminal.port }}
 {{- if .Values.openTerminal.networkPolicy.blockPrivateEgress }}
+{{- $blocked := .Values.openTerminal.networkPolicy.privateCidrs }}
+{{- if .Values.openTerminal.networkPolicy.blockPublicIp }}
+{{- range .Values.openTerminal.networkPolicy.publicIps }}
+{{- if regexMatch "^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+(/[0-9]+)?$" . }}
+{{- $blocked = append $blocked (ternary . (printf "%s/32" .) (contains "/" .)) }}
+{{- end }}
+{{- end }}
+{{- end }}
 ---
-# Egress: DNS + Internet, but no private networks. Users' shells cannot reach
-# PostgreSQL, Redis, MinIO, Ollama, the LAN or cloud metadata endpoints.
+# Egress: DNS + Internet, but no private networks and (by default) not the
+# server's own public IP. Users' shells cannot reach PostgreSQL, Redis, MinIO,
+# Ollama, the LAN, cloud metadata endpoints or the host's own services.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -52,6 +61,6 @@ spec:
         - ipBlock:
             cidr: 0.0.0.0/0
             except:
-              {{- toYaml .Values.openTerminal.networkPolicy.privateCidrs | nindent 14 }}
+              {{- toYaml ($blocked | uniq) | nindent 14 }}
 {{- end }}
 {{- end }}

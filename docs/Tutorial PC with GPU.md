@@ -102,6 +102,7 @@ Answer the wizard prompts to configure Lair:
 - **MinIO object storage storage in GB (recommended: \<x\>GB, available: \<x\>GB) [default: \<x\>]:** `<Press Enter>`
 - **Root username:** `<Choose an admin username>`
 - **Root password:** `<Choose a strong password>`
+- **Enable Open Terminal? (y/n) [default: n]:** `<Press Enter>` *(optional: a shell for the AI inside OpenWebUI, for trusted users only. See [Open Terminal](components/applications/open-terminal.md))*
 - **PostgreSQL database storage in GB (recommended: \<x\>GB, available: \<x\>GB) [default: \<x\>]:** `<Press Enter>`
 - **Redis cache storage in GB (recommended: \<x\>GB, available: \<x\>GB) [default: \<x\>]:** `<Press Enter>`
 - **Enable automatic backups with Velero? (y/n) [default: n]:** `<Press Enter>`

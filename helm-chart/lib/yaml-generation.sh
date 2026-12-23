@@ -712,20 +712,39 @@ generate_open_terminal_yaml_configuration() {
 
 openTerminal:
   enabled: true
-  maxSessions: ${OPEN_TERMINAL_MAX_SESSIONS:-64}
+  maxSessions: ${OPEN_TERMINAL_MAX_SESSIONS:-16}
   persistence:
     enabled: true
-    size: ${OPEN_TERMINAL_STORAGE_SIZE:-50Gi}
+    size: ${OPEN_TERMINAL_STORAGE_SIZE:-10Gi}
   resources:
     requests:
       cpu: ${CPU_OPEN_TERMINAL_REQ}m
       memory: ${MEM_OPEN_TERMINAL_REQ}Mi
-      ephemeral-storage: 1Gi
+      ephemeral-storage: ${OPEN_TERMINAL_EPHEMERAL_REQ:-512Mi}
     limits:
       cpu: ${CPU_OPEN_TERMINAL}m
       memory: ${MEM_OPEN_TERMINAL}Mi
-      ephemeral-storage: 20Gi
+      ephemeral-storage: ${OPEN_TERMINAL_EPHEMERAL_LIMIT:-5Gi}
 EOF
+    local blocked_ip
+    blocked_ip=$(open_terminal_blocked_public_ip 2>/dev/null || true)
+    if [ "${OPEN_TERMINAL_BLOCK_PUBLIC_IP:-true}" = "true" ]; then
+      cat <<EOF >> "$CONFIG_FILE"
+  networkPolicy:
+    blockPublicIp: true
+EOF
+      if [ -n "$blocked_ip" ]; then
+        cat <<EOF >> "$CONFIG_FILE"
+    publicIps:
+      - "${blocked_ip}/32"
+EOF
+      fi
+    else
+      cat <<EOF >> "$CONFIG_FILE"
+  networkPolicy:
+    blockPublicIp: false
+EOF
+    fi
   else
     cat <<EOF >> "$CONFIG_FILE"
 

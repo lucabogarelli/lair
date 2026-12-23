@@ -159,6 +159,15 @@ components:
     accessKey: "lair-access"
     secretKey: "secure-secret-key"
 
+  # Optional: shell and code execution for the AI (multi-user, trusted users only)
+  # Empty values are sized on the machine. See components/applications/open-terminal.md
+  open_terminal:
+    enabled: true
+    memory_limit_gb: ""
+    cpu_limit: ""
+    max_sessions: ""
+    block_public_ip: true
+
 # Storage configuration
 storage:
   class: "longhorn"

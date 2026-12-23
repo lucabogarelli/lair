@@ -376,7 +376,7 @@ openTerminal:
   imagePullPolicy: IfNotPresent
   port: 8000
   multiUser: true
-  maxSessions: 64 # Concurrent terminal sessions, shared by all users
+  maxSessions: 16 # Concurrent terminal sessions, shared by all users
   userPrefix: "" # Optional prefix for the Linux accounts created per user
   # Allowed CORS origins (comma-separated). Empty = derived from the OpenWebUI
   # ingress hosts, or from openWebUI.baseUrl.
@@ -398,7 +398,7 @@ openTerminal:
         permission: read
   persistence:
     enabled: true
-    size: 50Gi # Home directories of ALL users
+    size: 10Gi # Home directories of ALL users
     storageClass: "" # Empty = the Lair StorageClass
     existingClaim: "" # Use an existing PVC (e.g. migrating a manual install)
   # Under memory pressure the terminal is evicted before other Lair workloads
@@ -416,19 +416,27 @@ openTerminal:
       - 172.16.0.0/12
       - 192.168.0.0/16
       - 169.254.0.0/16
+    # Block the server's own public IP. On a VPS the public IP is on the
+    # server itself: without this, a shell could reach SSH, the Kubernetes
+    # API and other host services from inside, bypassing the provider's
+    # firewall. Side effect: the terminal cannot call the server's own public
+    # domains (e.g. OpenWebUI or n8n APIs). Users' browsers are not affected.
+    blockPublicIp: true
+    publicIps: [] # Filled by setup.sh with the detected public IP (IPv4)
   progressDeadlineSeconds: 1800 # The full image is ~4 GB
   extraEnv: []
-  # Shared by ALL users. On unified-memory hosts (DGX Spark) this memory is
-  # taken from the models: keep the limit explicit.
+  # Shared by ALL users. Defaults fit a mid-size VPS (e.g. OVHcloud VPS-3:
+  # 6 vCores, 12 GB RAM, 100 GB disk). setup.sh sizes them on the detected
+  # machine (DGX Spark: 16Gi RAM / 8 CPU / 50Gi storage).
   resources:
     requests:
-      cpu: 500m
-      memory: 1Gi
-      ephemeral-storage: 1Gi
+      cpu: 100m
+      memory: 512Mi
+      ephemeral-storage: 512Mi
     limits:
-      cpu: 4000m
-      memory: 8Gi
-      ephemeral-storage: 20Gi
+      cpu: 2000m
+      memory: 4Gi
+      ephemeral-storage: 5Gi
 
 velero:
   enabled: false

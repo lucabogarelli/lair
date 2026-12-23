@@ -293,7 +293,7 @@ minio:
 - **🧑‍💻 Code Execution**: Python, Node.js, shell commands
 - **📁 File Browser & Terminal Pane**: directly in OpenWebUI
 - **👥 Multi-User**: one Linux account and private home per OpenWebUI user, in one shared container
-- **🛡️ Isolated Network**: reachable only from OpenWebUI, no access to internal services
+- **🛡️ Isolated Network**: reachable only from OpenWebUI; no access to internal services or to the server's own public IP
 
 > **⚠️** Multi-user mode separates workspaces but is **not a security boundary** between users: enable it only when all users are trusted at the same level.
 
@@ -307,7 +307,9 @@ openTerminal:
   image:
     tag: "0.19.1"
   persistence:
-    size: 50Gi     # home folders of all users
+    size: 10Gi     # home folders of all users (setup.sh sizes it on the machine)
+  networkPolicy:
+    blockPublicIp: true   # terminal shells cannot reach the server itself
 ```
 
 📖 Full guide: [Open Terminal](applications/open-terminal.md)

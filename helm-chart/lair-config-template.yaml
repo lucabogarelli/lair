@@ -245,7 +245,7 @@ storage:
   redis: 5 # Cache, session data, temporary storage
   minio: 20 # Object storage (only used if MinIO enabled)
   comfyui: 15 # ComfyUI models and generated images
-  open_terminal: 50 # Open Terminal home folders (only used if enabled)
+  open_terminal: "" # Open Terminal home folders; empty = 10% of available storage (5-50 GB)
 
 # ============================================================================
 # OPENWEBUI SSO CONFIGURATION
@@ -362,9 +362,17 @@ components:
   # all users are trusted at the same level.
   open_terminal:
     enabled: false
-    memory_limit_gb: 8 # Shared by all terminal users
-    cpu_limit: 4
-    max_sessions: 64
+    # Leave empty to size them on the machine (recommended on VPS):
+    #   RAM limit 25% of total (2-8 GB), CPU limit half the cores (1-4),
+    #   sessions ~8 per GB of RAM limit (16-64)
+    memory_limit_gb: ""
+    cpu_limit: ""
+    max_sessions: ""
+    # Block this server's public IP for terminal shells (recommended on VPS):
+    # they cannot reach SSH, the Kubernetes API or other host services from
+    # inside. Set to false only if the terminal must call this server's own
+    # public domains (e.g. n8n webhooks). Users' browsers are not affected.
+    block_public_ip: true
 
   # MinIO - S3-compatible object storage
   minio:

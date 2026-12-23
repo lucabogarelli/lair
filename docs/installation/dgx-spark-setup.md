@@ -65,11 +65,16 @@ components:
     memory_limit_gb: 16
     cpu_limit: 8
     max_sessions: 64
+    block_public_ip: true
 ```
 
 DGX Spark memory is unified: RAM used by the terminal is taken from the models.
 Size `memory_limit_gb` according to the model you serve. The terminal has a low
 priority, so under memory pressure it is evicted before Ollama.
+
+Terminal shells cannot reach the internal services, the LAN or the detected
+public IP (on an office LAN this is the router's address). See the
+[security model](../components/applications/open-terminal.md) (section *Security Model*).
 
 To disable it, set `components.open_terminal.enabled: false` before running the
 setup.

@@ -83,6 +83,7 @@ components:
     memory_limit_gb: 16 # Unified memory: taken from the models, keep it bounded
     cpu_limit: 8
     max_sessions: 64
+    block_public_ip: true # Blocks the detected public IP (on a LAN: the router's)
 
 n8n:
   encryption_key: "CHANGE_ME_N8N_ENCRYPTION_KEY"

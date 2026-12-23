@@ -681,6 +681,16 @@ dig ai.example.com @208.67.222.222
 
 ### 🛡️ **Network Policies**
 
+#### **Policies deployed by the chart (Open Terminal)**
+When [Open Terminal](applications/open-terminal.md) is enabled, the chart deploys two policies for its pod:
+
+| Policy | Rule |
+|--------|------|
+| `open-terminal-ingress` | Only pods with `app: openwebui` can connect, on port 8000 |
+| `open-terminal-egress` | DNS (kube-dns) and Internet allowed; private networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`) and the server's public IP blocked |
+
+They need a CNI that enforces NetworkPolicies: Calico (MicroK8s default) does, Flannel (Jetson) does not. The examples below are optional policies you can add for the other applications.
+
 #### **Default Deny Policy**
 ```yaml
 # Default deny all ingress traffic

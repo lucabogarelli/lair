@@ -411,7 +411,7 @@ execute_configuration_generation_phase() {
   
   # Only set Open Terminal storage if it's enabled
   if [[ "$OPEN_TERMINAL_ENABLED" == true && "$ENABLE_OPEN_TERMINAL" == "y" ]]; then
-    OPEN_TERMINAL_STORAGE_GB=${OPEN_TERMINAL_STORAGE_GB:-50}
+    OPEN_TERMINAL_STORAGE_GB=${OPEN_TERMINAL_STORAGE_GB:-10}
   else
     OPEN_TERMINAL_STORAGE_GB=0
   fi

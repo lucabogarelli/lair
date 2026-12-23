@@ -16,7 +16,7 @@ Lair deploys it in **built-in multi-user mode**: every OpenWebUI user gets a per
 - **🖥️ Terminal pane**: an interactive shell in the browser
 - **👥 Multi-user**: one Linux account and home folder per OpenWebUI user
 - **🔑 Automatic API key**: generated once and kept across upgrades
-- **🛡️ Network isolation**: reachable only from OpenWebUI, no access to internal services
+- **🛡️ Network isolation**: reachable only from OpenWebUI, no access to internal services or to the server itself
 
 ### 🔗 **Integration Points**
 - **OpenWebUI**: the only client; it proxies every request (Admin → Settings → Integrations → Open Terminal)
@@ -28,7 +28,7 @@ Lair deploys it in **built-in multi-user mode**: every OpenWebUI user gets a per
 | Platform | Enabled by default | Notes |
 |----------|-------------------|-------|
 | **DGX Spark** | ✅ Yes | Validated: 16 GiB RAM limit, 8 CPU, 50 GiB storage |
-| **Standard (x86_64)** | ❌ No | Enable it in the config file or during interactive setup |
+| **Standard (x86_64, e.g. OVHcloud VPS)** | ❌ No | Enable it in the config file or during interactive setup; resources are sized on the machine |
 | **Jetson** | ❌ No (not recommended) | Flannel does not enforce NetworkPolicies; the image is ~4 GB |
 
 ---
@@ -46,11 +46,78 @@ What Lair adds on top:
 | No access to the Kubernetes API | `automountServiceAccountToken: false` |
 | Only OpenWebUI can reach the terminal | `NetworkPolicy` ingress from `app: openwebui` |
 | No access to internal services | `NetworkPolicy` egress blocks `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16` (PostgreSQL, Redis, MinIO, Ollama, LAN, cloud metadata). Internet and cluster DNS stay reachable |
+| No access to the server itself | The server's **public IP** (detected by `setup.sh`) is blocked too. See below |
 | Not exposed outside the cluster | `ClusterIP` service, no Ingress |
 | Inference keeps priority | low `PriorityClass` (`-100`): under memory pressure the terminal is evicted first |
 | API key not in environment variables | mounted as a file (`OPEN_TERMINAL_API_KEY_FILE`) |
 
+### 🌐 **Why the server's public IP is blocked**
+
+On a VPS (e.g. OVHcloud) the public IP is assigned to the server itself. A connection from a terminal shell to that IP never leaves the machine: it reaches every service listening on the host, such as SSH (22), the Kubernetes API (16443 on MicroK8s) and the kubelet (10250). The provider's firewall sits at the edge of the network and **does not see this traffic**, so for those services a shell would look like someone logged in on the server.
+
+Even with trusted users, commands in Open Terminal are run by the AI, which can be steered by instructions hidden in documents, web pages or emails it reads (*prompt injection*). Blocking the public IP limits what such a command can reach.
+
+**What the block affects** — only connections started from the terminal:
+
+| Who | To what | With the block |
+|-----|---------|----------------|
+| Users' browsers, internet visitors | the server's sites (OpenWebUI, n8n, MinIO) | ✅ unchanged |
+| OpenWebUI | Open Terminal | ✅ unchanged |
+| OpenWebUI, n8n, Ollama | each other | ✅ unchanged |
+| A terminal shell | any external site (PyPI, GitHub, …) | ✅ allowed |
+| A terminal shell | the server's public IP, **including its own public domains** | ❌ blocked |
+
+The only thing lost is calling the server's own services from the terminal through their public domain (e.g. `curl https://n8n.example.com/webhook/...`). Their internal cluster addresses are already blocked by the private-network rule.
+
+On a LAN install (e.g. DGX Spark in an office) the detected public IP is the router's: blocking it is harmless, and the machine's own LAN address is already covered by the private-network rule.
+
+**How to disable it**, where the terminal must call the server's public domains:
+
+```yaml
+# Config file, then run setup.sh again
+components:
+  open_terminal:
+    block_public_ip: false
+```
+
+```bash
+# Existing installation, no setup needed (policies update without restarting the pod)
+microk8s helm3 upgrade lair . -n lair -f values.yaml -f <your-config>.yaml \
+  --set openTerminal.networkPolicy.blockPublicIp=false
+```
+
+If the public IP was not detected during setup, add it manually with `openTerminal.networkPolicy.publicIps` (IPv4, e.g. `["203.0.113.10/32"]`). Extra public IPs of the server (OVHcloud *Additional IP*) can be listed there as well.
+
 > **⚠️ NetworkPolicies need a CNI that enforces them.** Calico (MicroK8s default on standard and DGX Spark installs) does; **Flannel (Jetson) does not**, so on Jetson the network restrictions above have no effect.
+
+---
+
+## 📏 Default Sizing
+
+On **DGX Spark** the values validated on the hardware are used. On every other platform `setup.sh` sizes Open Terminal on the **detected machine**, so it fits small VPS as well:
+
+| Value | Rule | Fallback (machine not detected) |
+|-------|------|-------------------------------|
+| RAM limit | 25% of total RAM, between 2 and 8 GB | 4 GB |
+| CPU limit | half of the cores, between 1 and 4 | 2 |
+| Requests | 100m CPU, 512 MiB RAM (small, so the pod fits nodes with little free CPU; the limit allows bursts) | same |
+| Home storage | 10% of the storage available to Lair, between 5 and 50 GB | 10 GB |
+| Max sessions | ~8 per GB of RAM limit, between 16 and 64 | 16 |
+| Temporary disk (ephemeral) | 512 MiB request, 5 GiB limit (DGX Spark: 1/20 GiB) | same |
+
+Resulting defaults on the current OVHcloud VPS range:
+
+| VPS | Machine | RAM limit | CPU limit | Storage | Sessions |
+|-----|---------|-----------|-----------|---------|----------|
+| VPS-1 | 2 vCores, 4 GB, 40 GB | ⚠️ not recommended (less than 8 GB RAM; the image alone is ~4 GB of disk) | | | |
+| VPS-2 | 4 vCores, 8 GB, 75 GB | 2 GB | 2 | ~6 GB | 16 |
+| VPS-3 | 6 vCores, 12 GB, 100 GB | 3 GB | 3 | ~8 GB | 24 |
+| VPS-4 | 8 vCores, 24 GB, 200 GB | 6 GB | 4 | ~16 GB | 48 |
+| DGX Spark | 20 cores, 128 GB unified | 16 GB | 8 | 50 GB | 64 |
+
+*Storage depends on the free disk at install time (Lair uses 80% of it). A volume is never shrunk: if a later run of `setup.sh` computes a smaller size, the existing volume keeps its current size.*
+
+Any value set in the config file wins over the computed one.
 
 ---
 
@@ -59,14 +126,15 @@ What Lair adds on top:
 ### **With a config file**
 ```yaml
 storage:
-  open_terminal: 50          # GB, home folders of ALL users
+  open_terminal: ""          # GB, home folders of ALL users ("" = sized on the machine)
 
 components:
   open_terminal:
     enabled: true
-    memory_limit_gb: 8       # shared by all users (DGX Spark default: 16)
-    cpu_limit: 4             # cores (DGX Spark default: 8)
-    max_sessions: 64         # concurrent terminal sessions, all users
+    memory_limit_gb: ""      # shared by all users ("" = sized on the machine)
+    cpu_limit: ""            # cores ("" = sized on the machine)
+    max_sessions: ""         # concurrent sessions, all users ("" = sized on the machine)
+    block_public_ip: true    # block this server's public IP for terminal shells
 ```
 
 ```bash
@@ -75,7 +143,7 @@ sudo ./setup.sh --config lair-config-template-dgx-spark.yaml
 ```
 
 ### **Interactive setup**
-`./setup.sh` asks whether to enable Open Terminal (default: **yes** on DGX Spark, **no** elsewhere), the storage size and the memory limit.
+`./setup.sh` asks whether to enable Open Terminal (default: **yes** on DGX Spark, **no** elsewhere), then proposes the storage size and the memory limit computed for the machine.
 
 ### **Directly with Helm**
 ```bash
@@ -137,19 +205,21 @@ Helm values (`openTerminal.*` in `values.yaml`):
 |-----|---------|-------------|
 | `enabled` | `false` | Deploy Open Terminal |
 | `image.tag` | `0.19.1` | Pinned release. Multi-user mode needs the full image (not `slim`, `alpine` or `openshift`) |
-| `maxSessions` | `64` | Concurrent sessions, shared by all users |
+| `maxSessions` | `16` | Concurrent sessions, shared by all users |
 | `userPrefix` | `""` | Prefix for the Linux accounts |
 | `corsAllowedOrigins` | `""` | Empty = derived from the OpenWebUI ingress hosts, then `openWebUI.baseUrl` |
 | `apiKey` / `existingSecret` | `""` | Own key or own Secret (key `api-key`); empty = generated |
 | `connection.enabled` | `true` | Pre-configure the OpenWebUI connection (first start only) |
 | `connection.accessGrants` | all users, `read` | Who can use the terminal |
-| `persistence.size` | `50Gi` | Home folders of all users |
+| `persistence.size` | `10Gi` | Home folders of all users |
 | `persistence.storageClass` | `""` | Empty = the Lair StorageClass |
 | `persistence.existingClaim` | `""` | Use an existing PVC (see Migration) |
 | `priorityClass.value` | `-100` | Keep it negative: other Lair pods have priority 0 |
 | `networkPolicy.enabled` | `true` | Ingress only from OpenWebUI |
 | `networkPolicy.blockPrivateEgress` | `true` | Block private networks; `privateCidrs` lists them |
-| `resources` | 500m/1Gi request, 4/8Gi limit | Shared by all users; the setup scripts override them per platform |
+| `networkPolicy.blockPublicIp` | `true` | Also block the server's public IP(s) in `publicIps` (needs `blockPrivateEgress`) |
+| `networkPolicy.publicIps` | `[]` | IPv4 addresses to block; `setup.sh` adds the detected public IP |
+| `resources` | 100m/512Mi request, 2 CPU/4Gi limit, ephemeral 512Mi/5Gi | Shared by all users; fits a mid-size VPS. `setup.sh` sizes them on the machine |
 | `extraEnv` | `[]` | Extra `OPEN_TERMINAL_*` variables (e.g. `OPEN_TERMINAL_PACKAGES`) |
 
 > **💡 DGX Spark**: memory is unified, so RAM used by the terminal is taken from the models. Keep `memory_limit_gb` explicit and leave room for the model you serve.
@@ -187,7 +257,9 @@ If Open Terminal was installed by hand with resources that have the same names a
    ```
 2. **Hand the existing resources over to Helm**:
    ```bash
-   for r in deployment/open-terminal secret/open-terminal-key networkpolicy/open-terminal-ingress; do
+   for r in deployment/open-terminal secret/open-terminal-key \
+            networkpolicy/open-terminal-ingress networkpolicy/open-terminal-egress; do
+     kubectl -n lair get "$r" >/dev/null 2>&1 || continue   # skip what does not exist
      kubectl -n lair label "$r" app.kubernetes.io/managed-by=Helm --overwrite
      kubectl -n lair annotate "$r" meta.helm.sh/release-name=lair meta.helm.sh/release-namespace=lair --overwrite
    done
@@ -198,8 +270,9 @@ If Open Terminal was installed by hand with resources that have the same names a
      --set openTerminal.enabled=true \
      --set openTerminal.persistence.existingClaim=open-terminal-homes
    ```
-4. **Remove the leftovers** of the manual install that have different names (old Service, PriorityClass, custom StorageClass only if no PVC uses it).
-5. **Update the URL** of the existing connection in OpenWebUI to `http://lair-open-terminal.lair.svc.cluster.local:8000`.
+4. **Check the egress policy**: the chart's `open-terminal-egress` replaces the manual one and blocks the private networks plus the detected public IP. If the public IP was not detected, set it with `--set openTerminal.networkPolicy.publicIps={<ip>/32}`.
+5. **Remove the leftovers** of the manual install that have different names (old Service, PriorityClass, custom StorageClass only if no PVC uses it).
+6. **Update the URL** of the existing connection in OpenWebUI to `http://lair-open-terminal.lair.svc.cluster.local:8000`.
 
 > **⚠️** Always upgrade with Helm: `kubectl apply` on resources owned by the chart causes drift.
 
@@ -215,6 +288,8 @@ If Open Terminal was installed by hand with resources that have the same names a
 | Connection timeout from OpenWebUI | NetworkPolicy, or the OpenWebUI pods do not have label `app: openwebui` | `kubectl -n lair get pods --show-labels` |
 | Terminal listed but the AI does not use it | Connection disabled, page not refreshed, or model on *Legacy* function calling | Check the toggle, refresh, set function calling to *Native* |
 | `pip install` / `curl` to a LAN host fails | Egress to private networks is blocked by design | Set `networkPolicy.blockPrivateEgress: false` only if every user is trusted |
+| `curl` to the server's own domain (OpenWebUI, n8n webhook) times out from the terminal | The server's public IP is blocked by design | Set `block_public_ip: false` (see *Why the server's public IP is blocked*) |
+| Pod `Pending` with `Insufficient cpu` | Little CPU left to reserve on the node | Lower `resources.requests.cpu` (default 100m) |
 
 ---
 
